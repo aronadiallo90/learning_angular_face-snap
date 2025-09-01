@@ -10,7 +10,7 @@
  
   <p>Created at: {{ faceSnap.createdAt | date:'d MMMM y à HH:mm' }}</p>
   <p>
-    <button (click)="onSnap()">{{ snappedText }}</button>
+    <button (click)="onSnap(faceSnap.id)">{{ snappedText }}</button>
     <span [ngStyle]="{ 'color': 'rgb(0,'+faceSnap.numberOfSnaps +',0)' }">🤌{{ faceSnap.numberOfSnaps }}</span>
 
   </p>

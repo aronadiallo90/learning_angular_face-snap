@@ -1,4 +1,4 @@
-import { Observable } from 'rxjs';
+import { map, Observable, switchMap } from 'rxjs';
 import { SnapType } from './../models/snap-type.type';
 import { Injectable } from '@angular/core';
 import { FaceSnap } from './../models/face-snap';
@@ -10,7 +10,8 @@ import { HttpClient } from '@angular/common/http';
 export class FaceSnapServices {
 
  constructor(private http: HttpClient){}
- private faceSnaps: FaceSnap[] = [];
+ // private faceSnaps: FaceSnap[] = [];
+
 
   // private faceSnaps: FaceSnap[] = [
   //   new FaceSnap(
@@ -38,33 +39,58 @@ export class FaceSnapServices {
   // ];
 
   getFaceSnaps(): Observable <FaceSnap[]> {
-   return this.http.get<FaceSnap[]>('http://localhost:3000/facesnaps');
+   return this.http.get<FaceSnap[]>('http://localhost:3000/facesnaps').pipe(
+  map(snaps => snaps.map(FaceSnap.fromJson))
+   );
     // return [...this.faceSnaps];
   }
 
-  getFaceSnapById(id: string): Observable<FaceSnap> {
+  getFaceSnapById(id: number): Observable<FaceSnap> {
 
-     return  this.http.get<FaceSnap>(`http://localhost:3000/facesnaps/${id}`);
+     return  this.http.get<FaceSnap>(`http://localhost:3000/facesnaps/${id}`).pipe(
+       map(faceSnap => FaceSnap.fromJson(faceSnap))
+     );
   }
-  snapById(id: string, snapType: SnapType): void {
+  snapById(id: number, snapType: SnapType): Observable<FaceSnap> {
+   
     // const faceSnap = this.getFaceSnapById(id);
     // if (faceSnap) {
     //   faceSnap.snap(snapType);
     // } else {
     //   throw new Error(`FaceSnap with id ${id} not found`);
     // }
+    return this.getFaceSnapById(id).pipe(
+      map(faceSnap => ({
+        ...faceSnap,
+        numberOfSnaps: faceSnap.numberOfSnaps + (snapType === 'snap' ? 1 : -1)
+      })),
+      switchMap(updatedFaceSnap => this.http.put<FaceSnap>(`http://localhost:3000/facesnaps/${id}`, updatedFaceSnap))
+    );
   }
-  addFaceSnap(formValue: { title: string; description: string; imageUrl: string; location?: string }): void {
-    // const faceSnap = new FaceSnap(
-    //   formValue.title,
-    //   formValue.description,
-    //   formValue.imageUrl,
-    //   new Date(),
-    //   0
-    // );
-    // if (formValue.location) {
-    //   faceSnap.withLocation(formValue.location);
-    // }
+  addFaceSnap(formValue: { title: string; description: string; imageUrl: string; location?: string }): Observable<FaceSnap> {
+   // const faceSnap$ = this.getFaceSnaps();
+   //  const faceSnap = new FaceSnap(
+   //    formValue.title,
+   //    formValue.description,
+   //    formValue.imageUrl,
+   //    new Date(),
+   //    0
+   //    // this.faceSnaps.length + 1
+   //  );
+   //  if (formValue.location) {
+   //    faceSnap.withLocation(formValue.location);
+   //  }
+    return this.getFaceSnaps().pipe(
+     map( faceSnapSorted => [...faceSnapSorted].sort((a,b) => b.id - a.id)[0]),
+     map(previousFaceSnap => ({
+       ...formValue,
+       snaps: 0,
+       createdAt: new Date(),
+       id: previousFaceSnap.id +1
+     })),
+     switchMap(newFaceSnap => this.http.post<FaceSnap>('http://localhost:3000/facesnaps', newFaceSnap))
+   );
+
     // this.faceSnaps.push(faceSnap);
   }
 

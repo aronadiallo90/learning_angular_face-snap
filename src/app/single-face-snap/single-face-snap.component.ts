@@ -4,7 +4,7 @@ import { AsyncPipe, CommonModule, DatePipe, NgClass, NgStyle, UpperCasePipe } fr
 import { FaceSnap } from '../models/face-snap';
 import { Component, Input, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 
 @Component({
   selector: 'app-single-face-snap',
@@ -31,21 +31,22 @@ export class SingleFaceSnapComponent implements OnInit {
     const faceSnapId = this.route.snapshot.params['id'];
     this.faceSnap$ = this.faceSnapService.getFaceSnapById(faceSnapId);
     this.snappedText = 'Snap';
-    this.snapped = false;
-
   }
-  onSnap() {
-  //   if (this.snapped) {
-  //     this.faceSnapService.snapById(this.faceSnap.id, 'unsnap');
-  //     this.snapped = false;
-  //     this.snappedText = 'Snap';
-  //     return;
-  //   }
-  
-  //  this.faceSnapService.snapById(this.faceSnap.id, 'snap');
-  //   this.snapped = true;
-  //   this.snappedText = 'UnSnap';
-
+  onSnap(faceSnapId : number) {
+    if (this.snappedText === 'UnSnap') {
+      this.faceSnap$ = this.faceSnapService.snapById(faceSnapId, 'unsnap').pipe(
+        tap(() => {
+          this.snappedText = 'Snap';
+          this.snapped = false;
+        })
+      );
+    } else {
+      this.faceSnap$ = this.faceSnapService.snapById(faceSnapId, 'snap').pipe(
+        tap(() => {
+          this.snappedText = 'UnSnap';
+          this.snapped = true;
+        })
+      );
+    }
   }
-
 }
